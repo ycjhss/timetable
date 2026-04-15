@@ -60,6 +60,7 @@
             cursor: pointer;
             transition: all 0.2s;
             user-select: none;
+            border: 1px solid #e2e8f0;
         }
         .class-chip.active {
             background-color: #3b82f6;
@@ -77,7 +78,10 @@
                     <h1 class="text-xl font-bold text-slate-800 flex items-center gap-2">
                         <i data-lucide="calendar-check" class="text-blue-500"></i> 나이스 시간표
                     </h1>
-                    <p id="schoolDisplay" class="text-[10px] text-slate-400 mt-1 uppercase tracking-wider font-bold">자동 동기화 모드</p>
+                    <div class="flex items-center gap-1 mt-1">
+                        <span id="connIndicator" class="w-2 h-2 rounded-full bg-slate-300"></span>
+                        <p id="schoolDisplay" class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">연결 확인 중...</p>
+                    </div>
                 </div>
                 <div class="flex items-center gap-1">
                     <div id="autoSyncStatus" class="hidden text-[10px] text-blue-500 font-bold mr-2 flex items-center gap-1">
@@ -93,7 +97,6 @@
                 </div>
             </div>
             
-            <!-- Week Navigation -->
             <div class="flex justify-between items-center bg-slate-50 rounded-xl p-2 mb-4">
                 <button id="prevWeekBtn" class="p-2 hover:bg-white hover:shadow-sm rounded-lg transition active:scale-90">
                     <i data-lucide="chevron-left" class="w-5 h-5 text-slate-500"></i>
@@ -112,11 +115,10 @@
             </div>
         </header>
 
-        <!-- Main Content -->
         <main class="flex-1 p-3 overflow-y-auto">
             <div id="loading" class="flex flex-col justify-center items-center h-64 gap-3">
                 <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-                <p class="text-sm text-slate-400">나이스 데이터를 불러오는 중...</p>
+                <p class="text-sm text-slate-400">데이터를 불러오는 중...</p>
             </div>
 
             <div id="scheduleContainer" class="hidden">
@@ -132,40 +134,33 @@
                 <div id="gridRows"></div>
                 
                 <div class="mt-8 px-4 flex flex-col gap-2">
+                    <button id="refreshDataBtn" class="w-full py-3 bg-blue-50 text-blue-600 rounded-xl font-bold text-xs hover:bg-blue-100 transition">클라우드 데이터 새로고침</button>
                     <button id="goToTodayBtn" class="w-full py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-xs hover:bg-slate-200 transition">이번 주로 돌아가기</button>
                 </div>
             </div>
         </main>
 
-        <!-- Toast -->
-        <div id="msgBox" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-800/90 backdrop-blur-sm text-white px-6 py-3 rounded-2xl text-sm hidden z-[100] shadow-2xl transition-all"></div>
-
-        <!-- Settings Modal -->
         <div id="editModal" class="fixed inset-0 bg-white z-50 hidden flex flex-col">
             <div class="p-4 flex justify-between items-center border-b">
                 <h2 class="text-lg font-bold flex items-center gap-2"><i data-lucide="sliders"></i> 환경 설정</h2>
                 <button id="closeEditBtn" class="p-2 hover:bg-slate-100 rounded-full"><i data-lucide="x"></i></button>
             </div>
             <div class="flex-1 overflow-y-auto p-5 space-y-8">
-                <!-- User ID Sync Section -->
                 <section class="bg-blue-600 p-4 rounded-2xl text-white shadow-lg shadow-blue-100">
                     <h3 class="text-xs font-bold mb-2 flex items-center gap-1 uppercase tracking-widest">
-                        <i data-lucide="smartphone"></i> 기기 간 자동 로그인 설정
+                        <i data-lucide="smartphone"></i> 기기 간 동기화 ID
                     </h3>
-                    <p class="text-[10px] opacity-80 mb-3 leading-tight">기억하기 쉬운 ID를 설정하세요. 다른 기기에서도 이 ID만 입력하면 자동 로그인됩니다.</p>
+                    <p class="text-[10px] opacity-80 mb-3 leading-tight">선생님만의 전용 ID를 입력하세요. 다른 기기에서도 이 ID를 입력하면 설정을 그대로 불러옵니다.</p>
                     <div class="space-y-3">
-                        <div>
-                            <label class="text-[9px] font-bold opacity-70 ml-1">현재 사용 중인 전용 ID</label>
-                            <div class="flex gap-2 mt-1">
-                                <input type="text" id="mySyncKey" class="flex-1 p-2 bg-white/20 border border-white/30 rounded-lg text-xs font-bold outline-none text-white placeholder:text-white/50" placeholder="나만의 ID (예: teacher123)">
-                                <button id="updateIdBtn" class="px-3 bg-white text-blue-600 rounded-lg text-[10px] font-bold">변경/연결</button>
-                            </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="mySyncKey" class="flex-1 p-2 bg-white/20 border border-white/30 rounded-lg text-xs font-bold outline-none text-white placeholder:text-white/50" placeholder="예: teacher-kim">
+                            <button id="updateIdBtn" class="px-3 bg-white text-blue-600 rounded-lg text-[10px] font-bold">ID 변경/연결</button>
                         </div>
                     </div>
                 </section>
 
                 <section>
-                    <h3 class="text-xs font-bold text-slate-500 mb-4 uppercase tracking-widest">나이스 API 설정</h3>
+                    <h3 class="text-xs font-bold text-slate-500 mb-4 uppercase tracking-widest">학교 정보 (나이스)</h3>
                     <div class="space-y-4">
                         <div class="grid grid-cols-2 gap-3">
                             <div>
@@ -181,7 +176,7 @@
                 </section>
 
                 <section>
-                    <h3 class="text-xs font-bold text-slate-500 mb-4 uppercase tracking-widest">시간표 필터링</h3>
+                    <h3 class="text-xs font-bold text-slate-500 mb-4 uppercase tracking-widest">개인 시간표 필터</h3>
                     <div class="space-y-4">
                         <div class="grid grid-cols-2 gap-3">
                             <div>
@@ -189,13 +184,13 @@
                                 <input type="text" id="teacherNameInput" class="w-full p-3 border rounded-xl mt-1 text-sm bg-slate-50 outline-none">
                             </div>
                             <div>
-                                <label class="text-xs font-bold text-slate-500 ml-1">담당 과목 키워드</label>
+                                <label class="text-xs font-bold text-slate-500 ml-1">과목 키워드</label>
                                 <input type="text" id="subjectKeywordInput" class="w-full p-3 border rounded-xl mt-1 text-sm bg-slate-50 outline-none" placeholder="수학, 물리 등">
                             </div>
                         </div>
                         <div>
                             <label class="text-xs font-bold text-blue-600 ml-1 flex items-center gap-1 mb-2">
-                                <i data-lucide="check-square" class="w-3 h-3"></i> 담당 학급 선택
+                                <i data-lucide="check-square" class="w-3 h-3"></i> 담당 학급 선택 (학년-반)
                             </label>
                             <div id="classGridContainer" class="space-y-4 bg-slate-50 p-3 rounded-xl border border-slate-100"></div>
                         </div>
@@ -203,7 +198,7 @@
                 </section>
 
                 <section>
-                    <h3 class="text-xs font-bold text-slate-500 mb-4 uppercase tracking-widest">학급 시간표 탭 (담임반)</h3>
+                    <h3 class="text-xs font-bold text-slate-500 mb-4 uppercase tracking-widest">내 담임반 정보 (학급탭)</h3>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="text-xs font-bold text-slate-500 ml-1">학년</label>
@@ -224,8 +219,8 @@
                     <textarea id="dataEditor" class="w-full h-32 p-3 font-mono text-[10px] border rounded-xl bg-slate-50 outline-none"></textarea>
                 </section>
             </div>
-            <div class="p-4 border-t bg-slate-50 flex gap-2">
-                <button id="saveBtn" class="flex-1 bg-slate-900 text-white py-4 rounded-2xl font-bold hover:bg-black transition">모든 기기에 설정 저장</button>
+            <div class="p-4 border-t bg-slate-50">
+                <button id="saveBtn" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold hover:bg-black transition shadow-lg">설정 저장 및 클라우드 동기화</button>
             </div>
         </div>
 
@@ -234,24 +229,42 @@
         </footer>
     </div>
 
+    <script id="msgBoxTemplate" type="text/template">
+        <div id="msgBox" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-800/90 backdrop-blur-sm text-white px-6 py-3 rounded-2xl text-sm hidden z-[100] shadow-2xl transition-all"></div>
+    </script>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, onAuthStateChanged, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Firebase Setup
-        const firebaseConfig = JSON.parse(window.__firebase_config || '{}');
+        // ========================================================
+        // --- [선생님 설정 영역] Firebase 설정을 아래 { } 안에 붙여넣으세요 ---
+        const myFirebaseConfig = {
+            apiKey: "AIzaSyCUgfIQSpk_ifhQTUlj0EMU6jrutoRMq3U",
+  authDomain: "timetablc.firebaseapp.com",
+  projectId: "timetablc",
+  storageBucket: "timetablc.firebasestorage.app",
+  messagingSenderId: "71494017661",
+  appId: "1:71494017661:web:599b1471ba4a0663328714"
+        };
+        // ========================================================
+
+        // 환경 변수 검사 로직 (Canvas 환경 대응)
+        const isCanvas = typeof __firebase_config !== 'undefined';
+        const firebaseConfig = isCanvas ? JSON.parse(__firebase_config) : myFirebaseConfig;
+        
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'neis-github-app-v2';
+        const appId = isCanvas ? (typeof __app_id !== 'undefined' ? __app_id : 'neis-app') : 'neis-github-app-v2';
 
-        const DEFAULT_API_KEY = "a56e07e08d074a5dbf40114f7074b30b";
+        const NEIS_API_KEY = "a56e07e08d074a5dbf40114f7074b30b";
         const EMPTY_SCHEDULE = { teacher: Array(7).fill().map(() => Array(5).fill('')), class: Array(7).fill().map(() => Array(5).fill('')) };
 
         let currentTab = 'teacher';
-        let activeUserId = localStorage.getItem('persistentSyncId'); // Load saved ID from browser
-        let config = { apiKey: DEFAULT_API_KEY, ofcdcCode: 'J10', schulCode: '7531057', teacherName: '', subjectKeywords: '', targetClasses: '', grade: '', classNm: '' };
+        let activeUserId = localStorage.getItem('persistentSyncId'); 
+        let config = { ofcdcCode: 'J10', schulCode: '7531057', teacherName: '', subjectKeywords: '', targetClasses: '', grade: '', classNm: '' };
         let scheduleDataByWeek = {}; 
         let currentMonday = getMonday(new Date());
         let isSyncing = false;
@@ -276,7 +289,10 @@
             classGridContainer: document.getElementById('classGridContainer'),
             mySyncKey: document.getElementById('mySyncKey'),
             updateIdBtn: document.getElementById('updateIdBtn'),
-            resetJsonBtn: document.getElementById('resetJsonBtn')
+            resetJsonBtn: document.getElementById('resetJsonBtn'),
+            connIndicator: document.getElementById('connIndicator'),
+            schoolDisplay: document.getElementById('schoolDisplay'),
+            refreshDataBtn: document.getElementById('refreshDataBtn')
         };
 
         const inputs = {
@@ -291,7 +307,6 @@
 
         lucide.createIcons();
 
-        // UI: Grade Selection Grid
         function renderClassGrid() {
             els.classGridContainer.innerHTML = '';
             for (let grade = 1; grade <= 3; grade++) {
@@ -332,28 +347,30 @@
         }
 
         function showToast(msg) {
+            if (!els.msgBox) return;
             els.msgBox.innerText = msg;
             els.msgBox.classList.remove('hidden');
             setTimeout(() => els.msgBox.classList.add('hidden'), 3000);
         }
 
-        // Firebase Auth Init
         onAuthStateChanged(auth, async (u) => {
             if (u) {
                 if (!activeUserId) {
                     activeUserId = u.uid;
                     localStorage.setItem('persistentSyncId', activeUserId);
                 }
-                els.userStatus.innerText = `사용자 ID: ${activeUserId.slice(0, 10)}`;
+                els.userStatus.innerText = `ID: ${activeUserId}`;
                 els.mySyncKey.value = activeUserId;
+                els.connIndicator.classList.replace('bg-slate-300', 'bg-green-500');
+                els.schoolDisplay.innerText = "클라우드 연결 성공";
                 await loadData();
             }
         });
 
         const initAuth = async () => {
-            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                await signInWithCustomToken(auth, __initial_auth_token);
-            } else { await signInAnonymously(auth); }
+            try {
+                await signInAnonymously(auth);
+            } catch (e) { els.userStatus.innerText = "연결 오류"; }
         };
         initAuth();
 
@@ -380,12 +397,12 @@
         }
 
         function updateUIFromState() {
-            inputs.ofcdcCode.value = config.ofcdcCode;
-            inputs.schulCode.value = config.schulCode;
-            inputs.teacherName.value = config.teacherName;
-            inputs.subjectKeyword.value = config.subjectKeywords;
-            inputs.grade.value = config.grade;
-            inputs.classNm.value = config.classNm;
+            inputs.ofcdcCode.value = config.ofcdcCode || 'J10';
+            inputs.schulCode.value = config.schulCode || '7531057';
+            inputs.teacherName.value = config.teacherName || '';
+            inputs.subjectKeyword.value = config.subjectKeywords || '';
+            inputs.grade.value = config.grade || '';
+            inputs.classNm.value = config.classNm || '';
             
             const targetList = (config.targetClasses || "").split(',').map(s => s.trim());
             document.querySelectorAll('.class-chip').forEach(chip => {
@@ -401,7 +418,6 @@
             els.weekRangeDisplay.innerText = `${currentMonday.getMonth()+1}.${currentMonday.getDate()} ~ ${fri.getMonth()+1}.${fri.getDate()}`;
         }
 
-        // NEIS Sync
         async function autoFetchSchedule() {
             if (isSyncing || !config.ofcdcCode || !config.schulCode) return;
             isSyncing = true;
@@ -409,15 +425,15 @@
 
             const newTeacherData = Array(7).fill().map(() => Array(5).fill(''));
             const newClassData = Array(7).fill().map(() => Array(5).fill(''));
-            const teacherSearch = (config.teacherName || "").replace(/\s/g, '').toLowerCase();
-            const subKeywords = (config.subjectKeywords || "").split(',').map(s => s.trim().replace(/\s/g, '').toLowerCase()).filter(s => s !== "");
-            const targetClassList = (config.targetClasses || "").split(',').map(s => s.trim().replace(/\s/g, '')).filter(s => s !== "");
+            const tSearch = (config.teacherName || "").replace(/\s/g, '').toLowerCase();
+            const sKeys = (config.subjectKeywords || "").split(',').map(s => s.trim().replace(/\s/g, '').toLowerCase()).filter(s => s !== "");
+            const targets = (config.targetClasses || "").split(',').map(s => s.trim()).filter(s => s !== "");
 
             try {
                 for (let d = 0; d < 5; d++) {
                     const dateObj = new Date(currentMonday); dateObj.setDate(currentMonday.getDate() + d);
                     const ds = formatYYYYMMDD(dateObj);
-                    const url = `https://open.neis.go.kr/hub/hisTimetable?KEY=${config.apiKey}&Type=json&ATPT_OFCDC_SC_CODE=${config.ofcdcCode}&SD_SCHUL_CODE=${config.schulCode}&ALL_TI_YMD=${ds}&pSize=1000`;
+                    const url = `https://open.neis.go.kr/hub/hisTimetable?KEY=${NEIS_API_KEY}&Type=json&ATPT_OFCDC_SC_CODE=${config.ofcdcCode}&SD_SCHUL_CODE=${config.schulCode}&ALL_TI_YMD=${ds}&pSize=1000`;
                     const res = await fetch(url);
                     const json = await res.json();
                     if (!json.hisTimetable) continue;
@@ -427,13 +443,13 @@
                             const p = parseInt(r.PERIO) - 1;
                             if (p >= 0 && p < 7) newClassData[p][d] = r.ITRT_CNTNT;
                         }
-                        const trNm = (r.TR_NM || "").replace(/\s/g, '').toLowerCase();
-                        const itrt = (r.ITRT_CNTNT || "").replace(/\s/g, '').toLowerCase();
-                        const cKey = `${r.GRADE}-${parseInt(r.CLASS_NM)}`;
-                        let mine = (teacherSearch && (trNm.includes(teacherSearch) || itrt.includes(teacherSearch))) || subKeywords.some(k => itrt.includes(k));
-                        if (mine && (targetClassList.length === 0 || targetClassList.includes(cKey))) {
+                        const tr = (r.TR_NM || "").replace(/\s/g, '').toLowerCase();
+                        const it = (r.ITRT_CNTNT || "").replace(/\s/g, '').toLowerCase();
+                        const ck = `${r.GRADE}-${parseInt(r.CLASS_NM)}`;
+                        let mine = (tSearch && (tr.includes(tSearch) || it.includes(tSearch))) || sKeys.some(k => it.includes(k));
+                        if (mine && (targets.length === 0 || targets.includes(ck))) {
                             const p = parseInt(r.PERIO) - 1;
-                            if (p >= 0 && p < 7 && !newTeacherData[p][d]) newTeacherData[p][d] = `${r.ITRT_CNTNT}/${cKey}`;
+                            if (p >= 0 && p < 7 && !newTeacherData[p][d]) newTeacherData[p][d] = `${r.ITRT_CNTNT}/${ck}`;
                         }
                     });
                 }
@@ -484,15 +500,13 @@
             }
         }
 
-        // Navigation
         els.prevWeekBtn.onclick = () => { currentMonday.setDate(currentMonday.getDate() - 7); updateUIFromState(); renderSchedule(); autoFetchSchedule(); };
         els.nextWeekBtn.onclick = () => { currentMonday.setDate(currentMonday.getDate() + 7); updateUIFromState(); renderSchedule(); autoFetchSchedule(); };
         els.goToTodayBtn.onclick = () => { currentMonday = getMonday(new Date()); updateUIFromState(); renderSchedule(); autoFetchSchedule(); };
+        els.refreshDataBtn.onclick = () => loadData();
 
-        // Save
         els.saveBtn.onclick = async () => {
             config = {
-                apiKey: DEFAULT_API_KEY,
                 ofcdcCode: inputs.ofcdcCode.value,
                 schulCode: inputs.schulCode.value,
                 teacherName: inputs.teacherName.value,
@@ -501,29 +515,27 @@
                 grade: inputs.grade.value,
                 classNm: inputs.classNm.value
             };
-            try { scheduleDataByWeek[formatYYYYMMDD(currentMonday)] = JSON.parse(inputs.dataEditor.value); } catch (e) { showToast("JSON 형식 오류"); }
+            try { scheduleDataByWeek[formatYYYYMMDD(currentMonday)] = JSON.parse(inputs.dataEditor.value); } catch (e) {}
             await saveToFirestore();
-            renderSchedule(); updateUIFromState(); els.editModal.classList.add('hidden'); showToast("전체 기기에 저장되었습니다."); autoFetchSchedule();
+            renderSchedule(); updateUIFromState(); els.editModal.classList.add('hidden'); showToast("클라우드 저장 완료"); autoFetchSchedule();
         };
 
-        // Sync Management
         els.updateIdBtn.onclick = async () => {
             const newId = els.mySyncKey.value.trim();
-            if (newId.length < 5) { showToast("ID는 최소 5자 이상이어야 합니다."); return; }
-            if (confirm(`ID를 '${newId}'로 설정하시겠습니까?\n이 ID만 알면 다른 기기에서도 자동으로 로그인됩니다.`)) {
-                activeUserId = newId;
-                localStorage.setItem('persistentSyncId', activeUserId);
-                els.userStatus.innerText = `사용자 ID: ${activeUserId.slice(0, 10)}`;
-                await loadData();
-                showToast("ID가 업데이트되었습니다.");
-                els.editModal.classList.add('hidden');
-            }
+            if (newId.length < 4) { showToast("ID를 4자 이상 입력하세요."); return; }
+            activeUserId = newId;
+            localStorage.setItem('persistentSyncId', activeUserId);
+            els.userStatus.innerText = `사용자 ID: ${activeUserId}`;
+            await loadData();
+            showToast("계정 전환 완료");
+            els.editModal.classList.add('hidden');
         };
 
         els.editBtn.onclick = () => { updateUIFromState(); els.editModal.classList.remove('hidden'); };
         els.closeEditBtn.onclick = () => els.editModal.classList.add('hidden');
         els.tabTeacher.onclick = () => { currentTab = 'teacher'; els.tabTeacher.className = 'flex-1 py-3 active-tab transition text-sm'; els.tabClass.className = 'flex-1 py-3 text-slate-400 transition text-sm'; renderSchedule(); };
         els.tabClass.onclick = () => { currentTab = 'class'; els.tabClass.className = 'flex-1 py-3 active-tab transition text-sm'; els.tabTeacher.className = 'flex-1 py-3 text-slate-400 transition text-sm'; renderSchedule(); };
+        els.resetJsonBtn.onclick = () => { if(confirm("초기화?")) { scheduleDataByWeek[formatYYYYMMDD(currentMonday)] = JSON.parse(JSON.stringify(EMPTY_SCHEDULE)); updateUIFromState(); renderSchedule(); } };
     </script>
 </body>
 </html>
